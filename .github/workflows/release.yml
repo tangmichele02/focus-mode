@@ -1,0 +1,31 @@
+# Builds Focus Mode and publishes a GitHub release whenever a version tag (like v1.1) is pushed.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write   # needed to create the release
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Build Focus Mode.app
+        run: ./source/build.sh
+
+      - name: Zip the app
+        run: ditto -c -k --keepParent "Focus Mode.app" Focus-Mode.zip
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" Focus-Mode.zip \
+            --title "Focus Mode ${GITHUB_REF_NAME#v}" \
+            --generate-notes
